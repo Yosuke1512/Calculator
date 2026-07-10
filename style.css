@@ -10,10 +10,110 @@ body {
 
 .wrapper {
     background-color: lightseagreen;
-    width: 100%;
-    height: 100%;
+    background: linear-gradient(45deg, white, lightseagreen, white);
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .container {
     background-color: white;
+    height: 600px;
+    width: 400px;
+    border-radius: 10px;
+}
+
+.display {
+    width: 100%;
+    height: 30%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.display-inner {
+    width: 90%;
+    height: 90%;
+    border: 1px solid dimgray;
+    border-radius: 10px;
+    padding: 1%;
+
+    display: flex;
+    justify-content: right;
+    align-items: center;
+}
+
+.display-output {
+    font-size: 2rem;
+}
+
+.btns-wrapper {
+    width: 100%;
+    height: 70%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.btns-inner {
+    width: 90%;
+    height: 90%;
+}
+
+.btns-row {
+    width: 100%;
+    height: 20%;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn {
+    border: 1px solid dimgray;
+    border-radius: 20px;
+    width: 25%;
+    height: 100%;
+}
+
+.btn-double {
+    width: 50%;
+}
+
+.command {
+    background-color: mediumslateblue;
+}
+
+.operator {
+    background-color: darkgray;
+}
+
+.number {
+    background-color: darkslategray;
+    color: white;
+}
+
+.btn:hover {
+    transition: .3s;
+    transform: scale(90%, 90%);
+}
+
+.command:hover {
+    background-color: darkslateblue;
+    color: white;
+}
+
+.operator:hover {
+    background-color: gray;
+    color: white;
+}
+
+.number:hover {
+    background-color: lightcoral;
+    color: black;
 }
