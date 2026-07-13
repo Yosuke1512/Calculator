@@ -47,7 +47,7 @@ body {
     align-items: center;
 }
 
-.display-output {
+#display-output {
     font-size: 2rem;
 }
 
@@ -93,6 +93,10 @@ body {
     background-color: darkgray;
 }
 
+.equal {
+    background-color: yellow;
+}
+
 .number {
     background-color: darkslategray;
     color: white;
@@ -116,4 +120,8 @@ body {
 .number:hover {
     background-color: lightcoral;
     color: black;
+}
+
+.btn:active {
+    transform: scale(70%, 70%);
 }
