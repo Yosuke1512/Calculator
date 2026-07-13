@@ -4,6 +4,10 @@ const operators = document.querySelectorAll(".operator");
 const equal = document.querySelector(".equal");
 const output = document.getElementById("display-output");
 
+const ERROR = document.getElementById("error");
+const GT = document.getElementById("gt");
+const MEMORY = document.getElementById("memory");
+
 let accumulator = 0;        // 計算結果の蓄積
 let pendingOperator = null; // 待機中の演算子
 let currentInput = "";      // 現在入力中の数字
@@ -11,19 +15,32 @@ let gt = 0;                 // 前回の計算結果
 
 commands.forEach((cmd) => {
     cmd.addEventListener("click", () => {
-        if (cmd.textContent === "AC") {
-            accumulator = 0;
-            pendingOperator = null;
-            currentInput = "";
-            gt = 0;
-            output.textContent = "0";
-        } else if (cmd.textContent === "BS") {
-            currentInput = currentInput.slice(0, currentInput - 1);
-            output.textContent = currentInput === "" ? "0" : currentInput;
-        }
-        else if (cmd.textContent === "GT") {
-            currentInput = String(gt);
-            output.textContent = currentInput;
+        switch (cmd.textContent) {
+            case "GT":
+                currentInput = String(gt);
+                output.textContent = currentInput;
+                break;
+            case "AC":
+                accumulator = 0;
+                pendingOperator = null;
+                currentInput = "";
+                output.textContent = "0";
+
+                gt = 0;
+                ERROR.classList.toggle("active", false);
+                GT.classList.toggle("active", false);
+                MEMORY.classList.toggle("active", false);
+                break;
+            case "C":
+                currentInput = "";
+                output.textContent = "0";
+                break;
+            case "BS":
+                currentInput = currentInput.slice(0, currentInput - 1);
+                output.textContent = currentInput === "" ? "0" : currentInput;
+                break;
+            default:
+                break;
         }
     });
 });
@@ -51,10 +68,17 @@ operators.forEach((ope) => {
         } else {
             if (pendingOperator === null) {
                 accumulator = currentInput === "" ? "0" : Number(currentInput);
+                pendingOperator = ope;
             } else {
                 accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
+                if (accumulator === Infinity || Number.isNaN(accumulator)) {
+                    ERROR.classList.toggle("active", true);
+                    accumulator = 0;
+                    pendingOperator = null;
+                } else {
+                    pendingOperator = ope;
+                }
             }
-            pendingOperator = ope;
             currentInput = "";
             output.textContent = accumulator;
         }
@@ -64,13 +88,21 @@ operators.forEach((ope) => {
 equal.addEventListener("click", () => {
     if (pendingOperator === null) {
         accumulator = currentInput === "" ? "0" : Number(currentInput);
+        gt = accumulator;
+        GT.classList.toggle("active", true);
     } else {
         accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
+        if (accumulator === Infinity || Number.isNaN(accumulator)) {
+            ERROR.classList.toggle("active", true);
+            accumulator = 0;
+        } else {
+            gt = accumulator;
+            GT.classList.toggle("active", true);
+        }
     }
     pendingOperator = null;
     currentInput = "";
     output.textContent = accumulator;
-    gt = accumulator;
 });
 
 function calculate(a, b, ope) {
