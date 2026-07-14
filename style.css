@@ -28,7 +28,7 @@ body {
 
 .display {
     width: 100%;
-    height: 30%;
+    height: 20%;
 
     display: flex;
     justify-content: center;
@@ -93,7 +93,7 @@ body {
 
 .btns-wrapper {
     width: 100%;
-    height: 70%;
+    height: 80%;
 
     display: flex;
     justify-content: center;
@@ -107,11 +107,18 @@ body {
 
 .btns-row {
     width: 100%;
-    height: 20%;
 
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.small {
+    height: 14%;
+}
+
+.large {
+    height: 18%;
 }
 
 .btn {
@@ -119,10 +126,19 @@ body {
     border-radius: 20px;
     width: 25%;
     height: 100%;
+    font-size: 1.5rem;
 }
 
 .btn-double {
     width: 50%;
+}
+
+.btn-triple {
+    width: 75%;
+}
+
+.memory {
+    background-color: blueviolet;
 }
 
 .command {
@@ -147,6 +163,10 @@ body {
     transform: scale(90%, 90%);
 }
 
+.memory:hover {
+    background-color: violet;
+}
+
 .command:hover {
     background-color: darkslateblue;
     color: white;
@@ -155,6 +175,10 @@ body {
 .operator:hover {
     background-color: gray;
     color: white;
+}
+
+.equal:hover {
+    background-color: yellowgreen;
 }
 
 .number:hover {

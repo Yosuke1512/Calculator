@@ -1,7 +1,9 @@
-const numbers = document.querySelectorAll(".number");
+const memories = document.querySelectorAll(".memory");
 const commands = document.querySelectorAll(".command");
+const numbers = document.querySelectorAll(".number");
 const operators = document.querySelectorAll(".operator");
 const equal = document.querySelector(".equal");
+
 const output = document.getElementById("display-output");
 
 const ERROR = document.getElementById("error");
@@ -12,6 +14,36 @@ let accumulator = 0;        // 計算結果の蓄積
 let pendingOperator = null; // 待機中の演算子
 let currentInput = "";      // 現在入力中の数字
 let gt = 0;                 // 前回の計算結果
+let memory = 0;             // メモリ
+
+memories.forEach((mem) => {
+    mem.addEventListener("click", () => {
+        switch (mem.textContent) {
+            case "MC":
+                memory = 0;
+                break;
+            case "MR":
+                currentInput = String(memory);
+                output.textContent = currentInput;
+                break;
+            case "M-":
+                memory -= Number(currentInput);
+                currentInput = "";
+                break;
+            case "M+":
+                memory += Number(currentInput);
+                currentInput = "";
+                break;
+            default:
+                break;
+        }
+        if (memory === 0) {
+            MEMORY.classList.toggle("active", false);
+        } else {
+            MEMORY.classList.toggle("active", true);
+        }
+    });
+});
 
 commands.forEach((cmd) => {
     cmd.addEventListener("click", () => {
@@ -26,9 +58,10 @@ commands.forEach((cmd) => {
                 currentInput = "";
                 output.textContent = "0";
 
-                gt = 0;
                 ERROR.classList.toggle("active", false);
+                gt = 0;
                 GT.classList.toggle("active", false);
+                memory = 0;
                 MEMORY.classList.toggle("active", false);
                 break;
             case "C":
