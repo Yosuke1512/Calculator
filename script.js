@@ -13,6 +13,8 @@ const MEMORY = document.getElementById("memory");
 let accumulator = 0;        // 計算結果の蓄積
 let pendingOperator = null; // 待機中の演算子
 let currentInput = "";      // 現在入力中の数字
+
+let isError = false;        // エラー状態
 let gt = 0;                 // 前回の計算結果
 let memory = 0;             // メモリ
 
@@ -49,8 +51,10 @@ commands.forEach((cmd) => {
     cmd.addEventListener("click", () => {
         switch (cmd.textContent) {
             case "GT":
-                currentInput = String(gt);
-                output.textContent = currentInput;
+                if (!isError) {
+                    currentInput = String(gt);
+                    output.textContent = currentInput;
+                }
                 break;
             case "AC":
                 accumulator = 0;
@@ -58,6 +62,7 @@ commands.forEach((cmd) => {
                 currentInput = "";
                 output.textContent = "0";
 
+                isError = false;
                 ERROR.classList.toggle("active", false);
                 gt = 0;
                 GT.classList.toggle("active", false);
@@ -65,12 +70,16 @@ commands.forEach((cmd) => {
                 MEMORY.classList.toggle("active", false);
                 break;
             case "C":
-                currentInput = "";
-                output.textContent = "0";
+                if (!isError) {
+                    currentInput = "";
+                    output.textContent = "0";
+                }
                 break;
             case "BS":
-                currentInput = currentInput.slice(0, currentInput - 1);
-                output.textContent = currentInput === "" ? "0" : currentInput;
+                if (!isError) {
+                    currentInput = currentInput.slice(0, currentInput - 1);
+                    output.textContent = currentInput === "" ? "0" : currentInput;
+                }
                 break;
             default:
                 break;
@@ -80,62 +89,70 @@ commands.forEach((cmd) => {
 
 numbers.forEach((num) => {
     num.addEventListener("click", () => {
-        if (num.textContent === ".") {
-            currentInput += currentInput.includes(".") ? "" : ".";
-        } else {
-            if (currentInput === "") {
-                currentInput = num.textContent;
+        if (!isError) {
+            if (num.textContent === ".") {
+                currentInput += currentInput.includes(".") ? "" : ".";
             } else {
-                currentInput += num.textContent;
+                if (currentInput === ""
+                    || ((currentInput === "" || currentInput === "0") && num.textContent === "0")) {
+                    currentInput = num.textContent;
+                } else {
+                    currentInput += num.textContent;
+                }
             }
-        }
 
-        output.textContent = currentInput;
+            output.textContent = currentInput;
+        }
     });
 });
 
 operators.forEach((ope) => {
     ope.addEventListener("click", () => {
-        if (currentInput === "") {
-            pendingOperator = ope;
-        } else {
-            if (pendingOperator === null) {
-                accumulator = currentInput === "" ? "0" : Number(currentInput);
+        if (!isError) {
+            if (currentInput === "") {
                 pendingOperator = ope;
             } else {
-                accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
-                if (accumulator === Infinity || Number.isNaN(accumulator)) {
-                    ERROR.classList.toggle("active", true);
-                    accumulator = 0;
-                    pendingOperator = null;
-                } else {
+                if (pendingOperator === null) {
+                    accumulator = currentInput === "" ? "0" : Number(currentInput);
                     pendingOperator = ope;
+                } else {
+                    accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
+                    if (accumulator === Infinity || Number.isNaN(accumulator)) {
+                        isError = true;
+                        ERROR.classList.toggle("active", true);
+                        accumulator = 0;
+                        pendingOperator = null;
+                    } else {
+                        pendingOperator = ope;
+                    }
                 }
+                currentInput = "";
+                output.textContent = accumulator;
             }
-            currentInput = "";
-            output.textContent = accumulator;
         }
     });
 });
 
 equal.addEventListener("click", () => {
-    if (pendingOperator === null) {
-        accumulator = currentInput === "" ? "0" : Number(currentInput);
-        gt = accumulator;
-        GT.classList.toggle("active", true);
-    } else {
-        accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
-        if (accumulator === Infinity || Number.isNaN(accumulator)) {
-            ERROR.classList.toggle("active", true);
-            accumulator = 0;
-        } else {
+    if (!isError) {
+        if (pendingOperator === null) {
+            accumulator = currentInput === "" ? "0" : Number(currentInput);
             gt = accumulator;
             GT.classList.toggle("active", true);
+        } else {
+            accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
+            if (accumulator === Infinity || Number.isNaN(accumulator)) {
+                ERROR.classList.toggle("active", true);
+                accumulator = 0;
+            } else {
+                gt = accumulator;
+                GT.classList.toggle("active", true);
+            }
         }
+        pendingOperator = null;
+        currentInput = "";
+        output.textContent = accumulator;
     }
-    pendingOperator = null;
-    currentInput = "";
-    output.textContent = accumulator;
 });
 
 function calculate(a, b, ope) {
