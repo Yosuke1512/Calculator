@@ -14,27 +14,31 @@ let accumulator = 0;        // 計算結果の蓄積
 let pendingOperator = null; // 待機中の演算子
 let currentInput = "";      // 現在入力中の数字
 
+let startsNewInput = false; // 次の数字キーで新しく入力を始めるか
+
 let isError = false;        // エラー状態
 let gt = 0;                 // 前回の計算結果
 let memory = 0;             // メモリ
 
 memories.forEach((mem) => {
     mem.addEventListener("click", () => {
+        if (isError) return;
         switch (mem.textContent) {
             case "MC":
                 memory = 0;
                 break;
             case "MR":
                 currentInput = String(memory);
+                startsNewInput = true;
                 output.textContent = currentInput;
                 break;
             case "M-":
-                memory -= Number(currentInput);
-                currentInput = "";
+                memory = calculate(memory, toNumber(output.textContent), "-");
+                startsNewInput = true;
                 break;
             case "M+":
-                memory += Number(currentInput);
-                currentInput = "";
+                memory = calculate(memory, toNumber(output.textContent), "+");
+                startsNewInput = true;
                 break;
             default:
                 break;
@@ -53,6 +57,7 @@ commands.forEach((cmd) => {
             case "GT":
                 if (!isError) {
                     currentInput = String(gt);
+                    startsNewInput = true;
                     output.textContent = currentInput;
                 }
                 break;
@@ -77,8 +82,9 @@ commands.forEach((cmd) => {
                 break;
             case "BS":
                 if (!isError) {
-                    currentInput = currentInput.slice(0, -1);
-                    if (currentInput === "-") currentInput = "";
+                    // 末尾に残った符号や指数部（"-"、"1e+" など）も取り除く
+                    currentInput = currentInput.slice(0, -1).replace(/(^-|e[+-]?)$/, "");
+                    startsNewInput = false;
                     output.textContent = currentInput === "" ? "0" : currentInput;
                 }
                 break;
@@ -91,11 +97,14 @@ commands.forEach((cmd) => {
 numbers.forEach((num) => {
     num.addEventListener("click", () => {
         if (!isError) {
+            if (startsNewInput) {
+                currentInput = "";
+                startsNewInput = false;
+            }
             if (num.textContent === ".") {
                 currentInput += currentInput.includes(".") ? "" : ".";
             } else {
-                if (currentInput === ""
-                    || ((currentInput === "" || currentInput === "0") && num.textContent === "0")) {
+                if (currentInput === "" || currentInput === "0") {
                     currentInput = num.textContent;
                 } else {
                     currentInput += num.textContent;
@@ -113,19 +122,13 @@ operators.forEach((ope) => {
             if (currentInput === "") {
                 pendingOperator = ope;
             } else {
-                if (pendingOperator === null) {
-                    accumulator = currentInput === "" ? "0" : Number(currentInput);
-                    pendingOperator = ope;
-                } else {
-                    accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
-                    if (accumulator === Infinity || Number.isNaN(accumulator)) {
-                        isError = true;
-                        ERROR.classList.toggle("active", true);
-                        accumulator = 0;
-                        pendingOperator = null;
-                    } else {
-                        pendingOperator = ope;
-                    }
+                const input = toNumber(currentInput);
+                accumulator = pendingOperator === null
+                    ? input
+                    : calculate(accumulator, input, pendingOperator.textContent);
+                pendingOperator = ope;
+                if (!Number.isFinite(accumulator)) {
+                    setError();
                 }
                 currentInput = "";
                 output.textContent = accumulator;
@@ -136,19 +139,16 @@ operators.forEach((ope) => {
 
 equal.addEventListener("click", () => {
     if (!isError) {
-        if (pendingOperator === null) {
-            accumulator = currentInput === "" ? "0" : Number(currentInput);
+        if (pendingOperator !== null) {
+            accumulator = calculate(accumulator, toNumber(currentInput), pendingOperator.textContent);
+        } else if (currentInput !== "") {
+            accumulator = toNumber(currentInput);
+        }
+        if (Number.isFinite(accumulator)) {
             gt = accumulator;
             GT.classList.toggle("active", true);
         } else {
-            accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
-            if (accumulator === Infinity || Number.isNaN(accumulator)) {
-                ERROR.classList.toggle("active", true);
-                accumulator = 0;
-            } else {
-                gt = accumulator;
-                GT.classList.toggle("active", true);
-            }
+            setError();
         }
         pendingOperator = null;
         currentInput = "";
@@ -156,15 +156,31 @@ equal.addEventListener("click", () => {
     }
 });
 
+function setError() {
+    isError = true;
+    ERROR.classList.toggle("active", true);
+    accumulator = 0;
+    pendingOperator = null;
+}
+
+function toNumber(text) {
+    return text === "." ? 0 : Number(text);
+}
+
 function calculate(a, b, ope) {
     switch (ope) {
         case "+":
-            return a + b;
+            return roundResult(a + b);
         case "-":
-            return a - b;
+            return roundResult(a - b);
         case "×":
-            return a * b;
+            return roundResult(a * b);
         case "÷":
-            return a / b;
+            return roundResult(a / b);
     }
+}
+
+// 小数計算の誤差（0.1 + 0.2 など）を有効数字15桁で丸める
+function roundResult(value) {
+    return Number.isInteger(value) ? value : Number(value.toPrecision(15));
 }
