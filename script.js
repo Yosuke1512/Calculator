@@ -10,6 +10,8 @@ const ERROR = document.getElementById("error");
 const GT = document.getElementById("gt");
 const MEMORY = document.getElementById("memory");
 
+const MAX_DIGITS = 15;      // 入力・表示できる最大桁数
+
 let accumulator = 0;        // 計算結果の蓄積
 let pendingOperator = null; // 待機中の演算子
 let currentInput = "";      // 現在入力中の数字
@@ -28,16 +30,16 @@ memories.forEach((mem) => {
                 memory = 0;
                 break;
             case "MR":
-                currentInput = String(memory);
+                currentInput = formatNumber(memory);
                 startsNewInput = true;
-                output.textContent = currentInput;
+                show(currentInput);
                 break;
             case "M-":
-                memory = calculate(memory, toNumber(output.textContent), "-");
+                memory = calculate(memory, Number(output.textContent), "-");
                 startsNewInput = true;
                 break;
             case "M+":
-                memory = calculate(memory, toNumber(output.textContent), "+");
+                memory = calculate(memory, Number(output.textContent), "+");
                 startsNewInput = true;
                 break;
             default:
@@ -56,16 +58,16 @@ commands.forEach((cmd) => {
         switch (cmd.textContent) {
             case "GT":
                 if (!isError) {
-                    currentInput = String(gt);
+                    currentInput = formatNumber(gt);
                     startsNewInput = true;
-                    output.textContent = currentInput;
+                    show(currentInput);
                 }
                 break;
             case "AC":
                 accumulator = 0;
                 pendingOperator = null;
                 currentInput = "";
-                output.textContent = "0";
+                show("0");
 
                 isError = false;
                 ERROR.classList.toggle("active", false);
@@ -77,15 +79,17 @@ commands.forEach((cmd) => {
             case "C":
                 if (!isError) {
                     currentInput = "";
-                    output.textContent = "0";
+                    // 計算の途中でなければ、直前の計算結果も消す
+                    if (pendingOperator === null) accumulator = 0;
+                    show("0");
                 }
                 break;
             case "BS":
-                if (!isError) {
+                if (!isError && currentInput !== "") {
                     // 末尾に残った符号や指数部（"-"、"1e+" など）も取り除く
                     currentInput = currentInput.slice(0, -1).replace(/(^-|e[+-]?)$/, "");
                     startsNewInput = false;
-                    output.textContent = currentInput === "" ? "0" : currentInput;
+                    show(currentInput === "" ? "0" : currentInput);
                 }
                 break;
             default:
@@ -102,16 +106,17 @@ numbers.forEach((num) => {
                 startsNewInput = false;
             }
             if (num.textContent === ".") {
+                if (currentInput === "") currentInput = "0";
                 currentInput += currentInput.includes(".") ? "" : ".";
             } else {
                 if (currentInput === "" || currentInput === "0") {
                     currentInput = num.textContent;
-                } else {
+                } else if (currentInput.replace(/\D/g, "").length < MAX_DIGITS) {
                     currentInput += num.textContent;
                 }
             }
 
-            output.textContent = currentInput;
+            show(currentInput);
         }
     });
 });
@@ -122,7 +127,7 @@ operators.forEach((ope) => {
             if (currentInput === "") {
                 pendingOperator = ope;
             } else {
-                const input = toNumber(currentInput);
+                const input = Number(currentInput);
                 accumulator = pendingOperator === null
                     ? input
                     : calculate(accumulator, input, pendingOperator.textContent);
@@ -131,7 +136,7 @@ operators.forEach((ope) => {
                     setError();
                 }
                 currentInput = "";
-                output.textContent = accumulator;
+                show(formatNumber(accumulator));
             }
         }
     });
@@ -139,10 +144,11 @@ operators.forEach((ope) => {
 
 equal.addEventListener("click", () => {
     if (!isError) {
-        if (pendingOperator !== null) {
-            accumulator = calculate(accumulator, toNumber(currentInput), pendingOperator.textContent);
+        // 演算子の直後の "=" は、演算子を無視して直前の値を結果とする
+        if (pendingOperator !== null && currentInput !== "") {
+            accumulator = calculate(accumulator, Number(currentInput), pendingOperator.textContent);
         } else if (currentInput !== "") {
-            accumulator = toNumber(currentInput);
+            accumulator = Number(currentInput);
         }
         if (Number.isFinite(accumulator)) {
             gt = accumulator;
@@ -152,8 +158,30 @@ equal.addEventListener("click", () => {
         }
         pendingOperator = null;
         currentInput = "";
-        output.textContent = accumulator;
+        show(formatNumber(accumulator));
     }
+});
+
+// キーボードのキーと画面のボタンの対応
+const keyToButton = {
+    "*": "×",
+    "/": "÷",
+    ",": ".",
+    "Enter": "=",
+    "Backspace": "BS",
+    "Delete": "C",
+    "Escape": "AC",
+};
+
+document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const label = keyToButton[event.key] ?? event.key;
+    const button = [...document.querySelectorAll(".btn")].find((btn) => btn.textContent === label);
+    if (!button) return;
+    event.preventDefault(); // フォーカス中のボタンの二重入力などを防ぐ
+    const isRepeatable = button.classList.contains("number") || label === "BS";
+    if (event.repeat && !isRepeatable) return;
+    button.click();
 });
 
 function setError() {
@@ -163,8 +191,15 @@ function setError() {
     pendingOperator = null;
 }
 
-function toNumber(text) {
-    return text === "." ? 0 : Number(text);
+function show(text) {
+    output.textContent = text;
+    output.classList.toggle("long", text.length > MAX_DIGITS + 2);
+}
+
+// 整数部が最大桁数を超える数は指数表記にする
+function formatNumber(value) {
+    if (Math.abs(value) < 10 ** MAX_DIGITS) return String(value);
+    return value.toExponential(MAX_DIGITS - 1).replace(/\.?0+e/, "e");
 }
 
 function calculate(a, b, ope) {
@@ -180,7 +215,7 @@ function calculate(a, b, ope) {
     }
 }
 
-// 小数計算の誤差（0.1 + 0.2 など）を有効数字15桁で丸める
+// 小数計算の誤差（0.1 + 0.2 など）を有効数字の最大桁数で丸める
 function roundResult(value) {
-    return Number.isInteger(value) ? value : Number(value.toPrecision(15));
+    return Number.isInteger(value) ? value : Number(value.toPrecision(MAX_DIGITS));
 }
