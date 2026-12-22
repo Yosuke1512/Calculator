@@ -77,7 +77,8 @@ commands.forEach((cmd) => {
                 break;
             case "BS":
                 if (!isError) {
-                    currentInput = currentInput.slice(0, currentInput - 1);
+                    currentInput = currentInput.slice(0, -1);
+                    if (currentInput === "-") currentInput = "";
                     output.textContent = currentInput === "" ? "0" : currentInput;
                 }
                 break;
