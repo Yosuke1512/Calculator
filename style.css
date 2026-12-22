@@ -23,6 +23,7 @@ body {
     background-color: #d3d3d350;
     height: 600px;
     width: 400px;
+    max-width: 100%;
     border-radius: 10px;
     box-shadow: 10px 10px 20px 10px rgba(0, 0, 0, 0.5);
 }
